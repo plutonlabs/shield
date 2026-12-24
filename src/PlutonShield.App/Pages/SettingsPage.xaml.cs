@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using PlutonShield.Core.Runtime;
+using PlutonShield.Core.Security;
 using PlutonShield.Core.Update;
 
 namespace PlutonShield.App.Pages;
@@ -29,6 +30,8 @@ public sealed partial class SettingsPage : Page
             Interval.Value = s.UpdateIntervalHours;
             Cosmetic.IsOn = s.CosmeticFiltering;
             BlockPopups.IsOn = s.BlockPopups;
+            TrimReferrer.IsOn = s.TrimReferrer;
+            BlockCookies.IsOn = s.BlockThirdPartyCookies;
             FilterHttps.IsOn = s.FilterHttps;
             Excluded.Text = string.Join(Environment.NewLine, s.ExcludedHosts);
             Port.Value = s.Port;
@@ -132,6 +135,8 @@ public sealed partial class SettingsPage : Page
             s.UpdateIntervalHours = interval;
             s.CosmeticFiltering = Cosmetic.IsOn;
             s.BlockPopups = BlockPopups.IsOn;
+            s.TrimReferrer = TrimReferrer.IsOn;
+            s.BlockThirdPartyCookies = BlockCookies.IsOn;
             s.FilterHttps = FilterHttps.IsOn;
             s.ExcludedHosts = hosts;
             s.Port = port;
@@ -154,6 +159,30 @@ public sealed partial class SettingsPage : Page
         CertText.Text = !c.Exists
             ? Loc.T("settings.cert.none")
             : Loc.T(c.Trusted ? "settings.cert.trusted" : "settings.cert.untrusted", c.Expires?.ToString("d", Loc.Culture) ?? "?");
+        RefreshFirefox();
+    }
+
+    // Firefox follows the Windows certificate store by itself, so this only shows when someone turned that off.
+    private void RefreshFirefox()
+    {
+        var off = FirefoxTrust.TurnedOff(FirefoxTrust.Profiles()).Count;
+        FirefoxPanel.Visibility = off > 0 ? Visibility.Visible : Visibility.Collapsed;
+        FirefoxButton.Visibility = Visibility.Visible;
+        if (off > 0) FirefoxText.Text = Loc.T("settings.cert.firefox.off", off);
+    }
+
+    private void FirefoxOn_Click(object sender, RoutedEventArgs e)
+    {
+        var off = FirefoxTrust.TurnedOff(FirefoxTrust.Profiles());
+        if (FirefoxTrust.TurnOn(off) == off.Count)
+        {
+            FirefoxText.Text = Loc.T("settings.cert.firefox.done");
+            FirefoxButton.Visibility = Visibility.Collapsed;
+        }
+        else
+        {
+            FirefoxText.Text = Loc.T("settings.cert.firefox.fail");
+        }
     }
 
     private async void InstallCert_Click(object sender, RoutedEventArgs e)

@@ -162,15 +162,16 @@ git push origin v0.3.0                     # đẩy tag => workflow "release" ch
 
 ## Giới hạn đã biết
 
-- **Firefox** dùng kho chứng chỉ riêng: nhập `PlutonShield-Root-CA.cer` thủ công (hướng dẫn trong Cài đặt) hoặc bật `security.enterprise_roots.enabled`.
+- **Firefox** từ bản 120 mặc định tin chứng chỉ gốc đã cài vào Windows (đọc cả kho của người dùng hiện tại), nên không cần cài riêng. Nếu hồ sơ nào đặt `security.enterprise_roots.enabled = false`, Cài đặt hiện cảnh báo và nút bật lại (`Security/FirefoxTrust.cs`): thêm một dòng có đánh dấu vào `user.js` của hồ sơ, gỡ dòng đó khi gỡ chứng chỉ hoặc gỡ cài đặt. Chỉ tìm hồ sơ ở thư mục mặc định (bản thường và bản Microsoft Store); không xử lý Firefox bị khóa bằng policy, hồ sơ đặt ở chỗ khác, hay các bản phái sinh (LibreWolf, Waterfox).
 - Ứng dụng ghim chứng chỉ (certificate pinning) sẽ lỗi khi bị giải mã: thêm tên miền vào danh sách loại trừ. Một số tên miền Microsoft/Dropbox/Webex đã được loại sẵn.
 - **Chặn popup** là phỏng đoán ở phía proxy: proxy không thấy “cửa sổ mới”, nên coi mọi điều hướng trang từ site khác (Sec-Fetch-Site: cross-site, hoặc Referer khác site) là ứng viên và hỏi danh sách popup của bộ lọc (`popups.txt`). Cửa sổ bị chặn tự đóng; nếu thực ra là bấm link trong cùng tab tới một tên miền có trong danh sách popup, bạn thấy trang “Pop-up blocked” và có thể quay lại hoặc thêm tên miền vào loại trừ. Không chặn được popup do script mở bằng `about:blank` rồi gán địa chỉ sau, hay popup mở từ trang không đi qua proxy.
 - **Ẩn phần tử thủ tục / chung theo class/id** cần script chạy trong trang. Đã thử trong Chromium thật (CSP chặt, CSP không có `connect-src`, CSP đặt qua thẻ `<meta>`, gzip/brotli/chunked đều chạy), **chưa thử trong Firefox/Safari**. Script bị vô hiệu ở trang chặn cả nonce (hiếm). Nếu endpoint `plutonshield.invalid` không tới được, luật thủ tục vẫn chạy, chỉ phần “chung theo class/id” bị mất.
 - Ở trang không có `generichide`, engine trả hàng nghìn selector chung (~380 KB CSS) và Pluton Shield chèn tất cả vào mỗi trang HTML (tối đa 20 000 selector). Đo trên Linux: thêm khoảng 5–15 ms mỗi trang HTML; trình duyệt vẫn phải phân tích CSS đó. Nếu thấy chậm, tắt “Ẩn các khối quảng cáo trong trang” trong Cài đặt.
 - Luật sai cú pháp trong “Bộ lọc của tôi” bị engine bỏ qua mà không báo (dùng ô “Thử một địa chỉ” để kiểm tra luật chặn; luật ẩn phần tử thì mở một trang thật).
+- **Chống theo dõi** (`Proxy/TrackingProtection.cs`, tắt mặc định) chỉ áp dụng cho request HTTPS của trình duyệt có `Sec-Fetch-Site: cross-site`. Cookie do script trong khung tự ghi (`document.cookie`) không chặn được; khung của bên thứ ba gọi về chính nó (`same-origin`) vẫn gửi cookie. Trang đã cho phép từ nhật ký lọc được bỏ qua.
 - **Cho phép trang** (từ nhật ký lọc) nhận ra trang qua `Referer`/`Origin`: request phát ra từ bên trong khung (iframe) của site khác vẫn bị lọc, và request không có cả hai header thì không biết thuộc trang nào.
 - **Bỏ qua theo chương trình** nhận ra chương trình bằng tên tệp, không bằng chữ ký số; chương trình chạy dưới người dùng khác hoặc quyền quản trị có thể không tra được.
-- Chưa có: chạy như dịch vụ Windows, tự cài chứng chỉ cho Firefox, ngôn ngữ thứ ba.
+- Chưa có: chạy như dịch vụ Windows, ngôn ngữ thứ ba.
 - Chứng chỉ gốc có hiệu lực ~13 tháng; khi hết hạn app tạo cái mới và cần cài lại.
 - Trình cập nhật không đi qua proxy hệ thống (để khỏi vòng lặp), nên mạng bắt buộc dùng proxy công ty sẽ không cập nhật được.
 

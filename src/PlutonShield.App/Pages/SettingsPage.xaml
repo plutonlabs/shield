@@ -44,6 +44,12 @@
             <ToggleSwitch x:Name="BlockPopups" loc:L.Header="settings.popups" Toggled="Toggle_Toggled" />
             <ToggleSwitch x:Name="Cosmetic" loc:L.Header="settings.cosmetic" Toggled="Toggle_Toggled" />
 
+            <TextBlock loc:L.Key="settings.privacy" Style="{StaticResource SubtitleTextBlockStyle}" Margin="0,12,0,0" />
+            <ToggleSwitch x:Name="TrimReferrer" loc:L.Header="settings.referrer" Toggled="Toggle_Toggled" />
+            <TextBlock loc:L.Key="settings.referrer.hint" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            <ToggleSwitch x:Name="BlockCookies" loc:L.Header="settings.cookies" Toggled="Toggle_Toggled" />
+            <TextBlock loc:L.Key="settings.cookies.hint" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+
             <TextBlock loc:L.Key="settings.https" Style="{StaticResource SubtitleTextBlockStyle}" Margin="0,12,0,0" />
             <ToggleSwitch x:Name="FilterHttps" loc:L.Header="settings.filterhttps" Toggled="Toggle_Toggled" />
             <TextBox x:Name="Excluded" loc:L.Header="settings.excluded"
@@ -61,6 +67,10 @@
                 <Button loc:L.Key="settings.cert.folder" Click="OpenCertFolder_Click" />
             </StackPanel>
             <TextBlock TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" loc:L.Key="settings.cert.firefox" />
+            <StackPanel x:Name="FirefoxPanel" Spacing="8" Visibility="Collapsed">
+                <TextBlock x:Name="FirefoxText" TextWrapping="Wrap" />
+                <Button x:Name="FirefoxButton" loc:L.Key="settings.cert.firefox.on" Click="FirefoxOn_Click" />
+            </StackPanel>
 
             <TextBlock loc:L.Key="settings.trouble" Style="{StaticResource SubtitleTextBlockStyle}" Margin="0,20,0,0" />
             <Button loc:L.Key="settings.resetproxy" Click="ResetProxy_Click" />

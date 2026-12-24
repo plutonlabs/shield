@@ -19,6 +19,12 @@ public sealed class AppSettings
     /// <summary>Block pop-up windows that the filters' $popup rules name.</summary>
     public bool BlockPopups { get; set; } = true;
 
+    /// <summary>Tell other sites only which site a request comes from, not which page (see <see cref="Proxy.TrackingProtection"/>).</summary>
+    public bool TrimReferrer { get; set; }
+
+    /// <summary>No cookies to or from other sites than the one of the page. Off by default: it can break embedded sign-ins.</summary>
+    public bool BlockThirdPartyCookies { get; set; }
+
     public bool AutoUpdate { get; set; } = true;
 
     /// <summary>Check for a new version of the app now and then and download it ahead; installing is always the user's click.</summary>

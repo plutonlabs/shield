@@ -90,6 +90,8 @@ public sealed class CertificateService
         {
             _cm.RemoveTrustedRootCertificate(machineTrusted: false);
         }
+
+        FirefoxTrust.Undo(FirefoxTrust.Profiles());
     }
 
     /// <summary>

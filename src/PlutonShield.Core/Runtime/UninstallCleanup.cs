@@ -26,6 +26,9 @@ public static class UninstallCleanup
 
             var removed = CertificateService.RemoveAllTrusted();
             if (removed > 0) done.Add($"{removed} PlutonShield certificate(s) removed from the trusted list");
+
+            var firefox = FirefoxTrust.Undo(FirefoxTrust.Profiles());
+            if (firefox > 0) done.Add($"setting removed from {firefox} Firefox profile(s)");
         }
         catch (Exception ex)
         {

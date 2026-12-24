@@ -381,6 +381,29 @@ Eq(1, langChanged, "Loc.Changed only on a real change");
     Eq("news.test|True", lines[2].Page + "|" + lines[2].CanAllow, "log: the page behind a request is kept");
 }
 
+// ---- tracking protection ----
+{
+    Func<string, string?> Sent(string? site, string? referer = null) => name => name == "Sec-Fetch-Site" ? site : name == "Referer" ? referer : null;
+
+    Eq(true, TrackingProtection.IsThirdParty("script", Sent("cross-site")), "cookies: a script from another site");
+    Eq(true, TrackingProtection.IsThirdParty("subdocument", Sent("Cross-Site")), "cookies: a frame of another site");
+    Eq(false, TrackingProtection.IsThirdParty("document", Sent("cross-site")), "cookies: following a link keeps them");
+    Eq(false, TrackingProtection.IsThirdParty("script", Sent("same-site")), "cookies: a subdomain is the same site");
+    Eq(false, TrackingProtection.IsThirdParty("script", Sent("same-origin")), "cookies: the site itself");
+    Eq(false, TrackingProtection.IsThirdParty("script", Sent(null)), "cookies: unknown (not a browser) is left alone");
+
+    Eq("https://news.test/", TrackingProtection.TrimmedReferrer(Sent("cross-site", "https://news.test/a/b?q=secret")), "referrer: only the site");
+    Eq("https://news.test:8443/", TrackingProtection.TrimmedReferrer(Sent("cross-site", "https://news.test:8443/a")), "referrer: the port stays");
+    Eq("https://news.test/", TrackingProtection.TrimmedReferrer(Sent("cross-site", "https://me:pw@news.test/a")), "referrer: no password goes along");
+    Eq(null, TrackingProtection.TrimmedReferrer(Sent("cross-site", "https://news.test/")), "referrer: already short");
+    Eq(null, TrackingProtection.TrimmedReferrer(Sent("same-origin", "https://news.test/a")), "referrer: the site itself keeps it");
+    Eq(null, TrackingProtection.TrimmedReferrer(Sent("cross-site")), "referrer: none stays none");
+    Eq(null, TrackingProtection.TrimmedReferrer(Sent("cross-site", "android-app://x/y")), "referrer: other schemes are left alone");
+
+    var fresh = new AppSettings();
+    Eq("False|False", fresh.TrimReferrer + "|" + fresh.BlockThirdPartyCookies, "privacy options are off by default");
+}
+
 // ---- installer: asking a running copy to close ----
 {
     var id = Guid.NewGuid().ToString("N");
@@ -456,6 +479,55 @@ Eq(1, langChanged, "Loc.Changed only on a real change");
         winApp.Join();
         Eq(false, InstanceControl.IsRunning(mutexName), "Windows: gone after quit");
     }
+}
+
+// ---- Firefox and the Windows certificate store ----
+{
+    const string pref = "security.enterprise_roots.enabled";
+    var off = $"user_pref(\"{pref}\", false);\n";
+    var on = $"user_pref(\"{pref}\", true);\n";
+    Eq((bool?)null, FirefoxTrust.ReadSetting("user_pref(\"other\", false);\n"), "Firefox: nothing said");
+    Eq((bool?)false, FirefoxTrust.ReadSetting(on + off), "Firefox: the last line wins");
+    Eq((bool?)null, FirefoxTrust.ReadSetting("// " + off), "Firefox: a commented line does not count");
+
+    var home = Path.Combine(Path.GetTempPath(), "ps-ff-" + Guid.NewGuid().ToString("N"));
+    var roaming = Path.Combine(home, "Roaming");
+    var local = Path.Combine(home, "Local");
+    string Profile(string root, string name, string? prefs, string? user = null)
+    {
+        var dir = Path.Combine(root, "Mozilla", "Firefox", "Profiles", name);
+        Directory.CreateDirectory(dir);
+        if (prefs is not null) File.WriteAllText(Path.Combine(dir, "prefs.js"), prefs);
+        if (user is not null) File.WriteAllText(Path.Combine(dir, "user.js"), user);
+        return dir;
+    }
+
+    Eq(0, FirefoxTrust.Profiles(roaming, local).Count, "Firefox: not installed");
+    var normal = Profile(roaming, "a.default", "");
+    var disabled = Profile(roaming, "b.work", off);
+    var mine = Profile(roaming, "c.userjs", "", "user_pref(\"mine\", 1);\r\n" + off.Replace("\n", "\r\n"));
+    var overridden = Profile(roaming, "d.override", off, on);
+    Profile(roaming, "e.unused", null);
+    var store = Profile(Path.Combine(local, "Packages", "Mozilla.Firefox_abc", "LocalCache", "Roaming"), "f.store", off);
+
+    var all = FirefoxTrust.Profiles(roaming, local);
+    Eq(5, all.Count, "Firefox: profiles that have a prefs.js, the Store one included");
+    var turnedOff = FirefoxTrust.TurnedOff(all);
+    Eq("b.work,c.userjs,f.store", string.Join(",", turnedOff.Select(Path.GetFileName).Order()), "Firefox: turned off");
+
+    var before = File.ReadAllText(Path.Combine(mine, "user.js"));
+    Eq(3, FirefoxTrust.TurnOn(turnedOff), "Firefox: turned on in three");
+    Eq(0, FirefoxTrust.TurnedOff(all).Count, "Firefox: none left");
+    Eq(true, File.ReadAllText(Path.Combine(mine, "user.js")).StartsWith(before), "Firefox: the user's lines are kept");
+    Eq(0, FirefoxTrust.TurnOn(all.Where(p => p == disabled)), "Firefox: a second time changes nothing");
+    Eq(false, File.Exists(Path.Combine(normal, "user.js")), "Firefox: a profile on default is not touched");
+
+    Eq(3, FirefoxTrust.Undo(all), "Firefox: undone");
+    Eq(before, File.ReadAllText(Path.Combine(mine, "user.js")), "Firefox: user.js as it was");
+    Eq(false, File.Exists(Path.Combine(disabled, "user.js")), "Firefox: our own user.js is removed");
+    Eq(on, File.ReadAllText(Path.Combine(overridden, "user.js")), "Firefox: a line we did not add stays");
+    Eq(false, File.Exists(Path.Combine(store, "user.js")), "Firefox: the Store profile too");
+    Directory.Delete(home, true);
 }
 
 fail += await UpdateTests.RunAsync();

@@ -16,6 +16,7 @@ Pluton Shield is a free ad blocker for Windows 10 and 11 in the spirit of AdGuar
 - **Hides leftover ad boxes**: empty frames, sponsored blocks and banners that normal blocking leaves behind.
 - **Stops advertising pop-up windows.**
 - **Removes tracking tags** from web addresses.
+- **Can limit tracking across sites** (both off by default, in *Settings*): trim the referrer sent to other sites, and block third-party cookies.
 - **Can block adult websites** (off by default) and keep SafeSearch on in Google, Bing, DuckDuckGo and YouTube.
 - **Lets you choose**: pick **Standard** (recommended), **Aggressive** (every list) or **Custom** on the Home page, turn individual filter lists on or off, write your own rules, exclude sites you never want filtered, and leave individual programs alone.
 - **Updates itself.** Filters refresh every few hours, and the app tells you when a new version of Pluton Shield is ready.
@@ -113,7 +114,7 @@ Turn protection off from the tray icon to see if Pluton Shield is the cause. If 
 Make sure protection is on, then press **Test protection** on the Home page. It checks the filters, the certificate and the Windows settings and tells you what is wrong. Pressing **Update now** on the Filters page can also help.
 
 **Firefox shows certificate warnings.**
-Firefox keeps its own list of trusted certificates. In *Settings*, press **Open certificate folder (for Firefox)** and import the file in Firefox, or set `security.enterprise_roots.enabled` to `true` in `about:config`.
+Firefox 120 and later trusts the certificate installed in Windows by itself, so first update Firefox, close all its windows and open it again. If someone turned that trust off, *Settings → Certificate* says so and offers **Turn it on in Firefox**. As a last resort, press **Open certificate folder** and import the file under *Firefox Settings → Privacy & Security → Certificates*.
 
 **An app complains about a certificate or can't connect.**
 A few apps refuse to work with any ad blocker that inspects HTTPS. Add their address to *Sites that are never filtered*, or switch the whole program off on the *Apps* page.
@@ -131,7 +132,7 @@ Go to *Windows Settings → Apps → Installed apps*, find **Pluton Shield** and
 
 - **SafeSearch** is best effort: it works by asking each search engine for its safe mode, and a search engine can change how that works.
 - **Pop-up blocking** is best effort. It stops most advertising pop-ups, but not every one.
-- **Firefox** needs the extra certificate step described above. Chrome, Edge, Brave and Opera work with the Windows certificate.
+- Chrome, Edge, Brave, Opera and Firefox (120 and later) all work with the certificate installed in Windows.
 - If your network *requires* a company proxy, Pluton Shield's own updates may not be able to connect.
 - The certificate lasts about 13 months. When it expires, Pluton Shield makes a new one and asks you to confirm it again.
 - It isn't a Windows service yet: protection is active while Pluton Shield is running (it sits in the tray).

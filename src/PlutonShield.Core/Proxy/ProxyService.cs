@@ -40,7 +40,9 @@ public sealed class ProxyService : IDisposable
     private bool _disposed;
 
     /// <summary>What we remember about a request until its response comes back.</summary>
-    private sealed record PageRequest(string Url, string Source, string Type);
+    /// <param name="IsPage">A page or a frame: its HTML gets the hide rules.</param>
+    /// <param name="DropCookies">A third party whose answer may not set cookies.</param>
+    private sealed record PageRequest(string Url, string Source, string Type, bool IsPage, bool DropCookies);
 
     /// <param name="adult">The list of the adult-content filter; null when the app has none (tests).</param>
     /// <param name="resolver">How a process id becomes a program (tests); the default asks the operating system.</param>
@@ -322,16 +324,23 @@ public sealed class ProxyService : IDisposable
             return;
         }
 
+        var source = RequestClassifier.SourceUrl(url, type, Header);
+        // The page behind the request. A page that is being opened counts as itself, not as the page its link was on.
+        var pageHost = type == "document" ? host : HostRules.HostOf(source);
+
         var engine = _engine.Current;
         if (engine is null)
         {
             ApplySafeSearch(request, url, settings);
+            // The privacy options do not depend on the filters.
+            if (!AllowList.Allows(settings, host, pageHost) && ApplyTrackingProtection(request, type, settings))
+            {
+                e.UserData = new PageRequest(url, source, type, IsPage: false, DropCookies: true);
+            }
+
             return;
         }
 
-        var source = RequestClassifier.SourceUrl(url, type, Header);
-        // The page behind the request. A page that is being opened counts as itself, not as the page its link was on.
-        var pageHost = type == "document" ? host : HostRules.HostOf(source);
         var isPage = type is "document" or "subdocument";
 
         if (type == "document" && settings.BlockPopups
@@ -401,11 +410,32 @@ public sealed class ProxyService : IDisposable
         }
 
         ApplySafeSearch(request, current, settings);
+        var dropCookies = ApplyTrackingProtection(request, type, settings);
 
-        if (isPage)
+        if (isPage || dropCookies)
         {
-            e.UserData = new PageRequest(url, source, type);
+            e.UserData = new PageRequest(url, source, type, isPage, dropCookies);
         }
+    }
+
+    /// <summary>
+    /// Applies the privacy options to a request that goes out. True when the answer must not set cookies either.
+    /// Called last, so that the filters and the pop-up check see what the browser really sent.
+    /// </summary>
+    private static bool ApplyTrackingProtection(Request request, string type, AppSettings settings)
+    {
+        string? Header(string name) => request.Headers.GetFirstHeader(name)?.Value;
+
+        if (settings.TrimReferrer && TrackingProtection.TrimmedReferrer(Header) is { } referrer)
+        {
+            request.Headers.RemoveHeader("Referer");
+            request.Headers.AddHeader("Referer", referrer);
+        }
+
+        if (!settings.BlockThirdPartyCookies || !TrackingProtection.IsThirdParty(type, Header)) return false;
+
+        request.Headers.RemoveHeader("Cookie");
+        return true;
     }
 
     /// <summary>
@@ -487,6 +517,8 @@ public sealed class ProxyService : IDisposable
     private async Task OnBeforeResponse(object sender, SessionEventArgs e)
     {
         if (e.UserData is not PageRequest page) return;
+        if (page.DropCookies) e.HttpClient.Response.Headers.RemoveHeader("Set-Cookie");
+        if (!page.IsPage) return;
         var engine = _engine.Current;
         if (engine is null) return;
 

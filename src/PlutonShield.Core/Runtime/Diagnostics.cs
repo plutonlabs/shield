@@ -1,3 +1,4 @@
+using PlutonShield.Core.Security;
 using System.Runtime.InteropServices;
 using System.Text;
 using PlutonShield.Core.Logging;
@@ -50,6 +51,8 @@ public static class Diagnostics
             Line("Trusted", c.Exists ? (c.Trusted ? "yes" : "NO") : "-");
             Line("Thumbprint", c.Thumbprint);
             Line("Expires", c.Expires?.ToString("yyyy-MM-dd"));
+            var firefox = FirefoxTrust.Profiles();
+            Line("Firefox profiles", $"{firefox.Count}, Windows certificates turned off in {FirefoxTrust.TurnedOff(firefox).Count}");
         }
         catch (Exception ex)
         {
@@ -62,6 +65,8 @@ public static class Diagnostics
         Line("HTTPS", s.FilterHttps ? "filtered" : "not filtered");
         Line("Element hiding", s.CosmeticFiltering ? "on" : "off");
         Line("Pop-ups", s.BlockPopups ? "blocked" : "allowed");
+        Line("Referrer to other sites", s.TrimReferrer ? "trimmed" : "as sent");
+        Line("Third-party cookies", s.BlockThirdPartyCookies ? "blocked" : "as sent");
         Line("SafeSearch", s.AdultFilter ? (s.ForceSafeSearch ? "kept on" : "left alone") : "n/a (adult filter is off)");
         Line("Auto update", s.AutoUpdate ? $"every {s.UpdateIntervalHours} h" : "off");
         Line("App updates", s.AutoAppUpdate ? "checked automatically" : "manual only");
