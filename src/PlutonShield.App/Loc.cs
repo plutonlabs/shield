@@ -19,6 +19,22 @@ public static class Loc
         ["nav.custom"] = ("Bộ lọc của tôi", "My filters"),
         ["nav.stats"] = ("Thống kê", "Statistics"),
         ["nav.settings"] = ("Cài đặt", "Settings"),
+        ["nav.about"] = ("Giới thiệu", "About us"),
+
+        ["about.title"] = ("Giới thiệu", "About us"),
+        ["about.company"] = ("The Pluton Company phát triển phần mềm dành cho Windows, đặt quyền riêng tư của người dùng làm trọng tâm và công khai mã nguồn. Chúng tôi tin rằng mỗi người đều có quyền quyết định thông tin nào về mình được chia sẻ với các trang web.", "The Pluton Company develops privacy-focused software for Windows, with publicly available source code. We believe that everyone has the right to decide what information websites may learn about them."),
+        ["about.shield"] = ("Pluton Shield là sản phẩm của The Pluton Company. Đây là phần mềm miễn phí giúp ngăn chặn quảng cáo và trình theo dõi trên Windows 10 và Windows 11, hoạt động với các trình duyệt và nhiều ứng dụng mà không yêu cầu cài đặt tiện ích mở rộng.", "Pluton Shield is a product of The Pluton Company. It is a free application that blocks advertisements and trackers on Windows 10 and Windows 11. It works with web browsers and many applications, and requires no browser extension."),
+        ["about.commitments"] = ("Cam kết của chúng tôi", "Our commitments"),
+        ["about.privacy"] = ("Quyền riêng tư", "Privacy"),
+        ["about.privacy.text"] = ("Pluton Shield không yêu cầu tài khoản, không hiển thị quảng cáo và không theo dõi người dùng. Phần mềm không gửi lịch sử duyệt web của quý vị đi bất cứ đâu.", "Pluton Shield requires no account, displays no advertising and does not track its users. It does not send your browsing history anywhere."),
+        ["about.transparency"] = ("Minh bạch", "Transparency"),
+        ["about.transparency.text"] = ("Mã nguồn được công bố theo giấy phép GPL-3.0.", "The source code is published under the GPL-3.0 license."),
+        ["about.free"] = ("Miễn phí", "Accessibility"),
+        ["about.free.text"] = ("Phần mềm được cung cấp miễn phí cho mọi người dùng.", "The software is provided free of charge to all users."),
+        ["about.thanks"] = ("Chúng tôi trân trọng cảm ơn các cộng đồng đã và đang duy trì những bộ lọc mã nguồn mở.", "We gratefully acknowledge the communities that maintain the open filter lists."),
+        ["about.website"] = ("Trang web", "Website"),
+        ["about.report"] = ("Báo cáo sự cố", "Report an issue"),
+
         ["nav.update"] = ("Có bản cập nhật mới.", "A new update is available."),
 
         ["update.title"] = ("Cập nhật ứng dụng", "App update"),

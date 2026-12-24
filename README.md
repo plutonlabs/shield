@@ -44,6 +44,7 @@ Windows 10 (version 1809 or later) and Windows 11 are supported. You don't need 
 | **Apps** | See the programs that connect through Pluton Shield and switch any of them off, so that Pluton Shield leaves that program completely alone. |
 | **My filters** | Write your own rules, and try an address to see whether it would be blocked. |
 | **Statistics** | See the most blocked sites and recent activity. |
+| **About us** | Who makes Pluton Shield (The Pluton Company), with links to the website, GitHub and the issues page. |
 | **Settings** | Language, start with Windows, pop-up blocking, sites that are never filtered, the certificate, updates, and troubleshooting tools. |
 
 Closing the window keeps Pluton Shield running in the system tray. Right-click the tray icon to open it, turn protection off or on, update the filters, or quit. Your settings are saved the moment you change them.

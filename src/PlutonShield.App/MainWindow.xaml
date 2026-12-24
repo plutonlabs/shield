@@ -31,6 +31,11 @@
                         <InfoBadge />
                     </NavigationViewItem.InfoBadge>
                 </NavigationViewItem>
+                <NavigationViewItem loc:L.Key="nav.about" Tag="about">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE946;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
                 <NavigationViewItem loc:L.Key="nav.settings" Tag="settings" Icon="Setting" />
             </NavigationView.FooterMenuItems>
             <!-- 32 = height of the caption buttons: the page starts below them. -->

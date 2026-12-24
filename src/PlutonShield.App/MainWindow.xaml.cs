@@ -99,6 +99,7 @@ public sealed partial class MainWindow : Window
             "apps" => typeof(AppsPage),
             "custom" => typeof(CustomFiltersPage),
             "stats" => typeof(StatsPage),
+            "about" => typeof(AboutPage),
             "settings" => typeof(SettingsPage),
             "update" => typeof(UpdatePage),
             _ => typeof(HomePage),
