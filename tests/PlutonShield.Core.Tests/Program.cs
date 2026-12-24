@@ -6,6 +6,7 @@ using PlutonShield.Core.Install;
 using PlutonShield.Core.Proxy;
 using PlutonShield.Core.Security;
 using PlutonShield.Core.Settings;
+using PlutonShield.Core.Stats;
 int fail = 0;
 
 void Eq<T>(T exp, T act, string name){ if(!EqualityComparer<T>.Default.Equals(exp,act)){fail++;Console.WriteLine($"FAIL {name}: expected [{exp}] got [{act}]");} else Console.WriteLine($"ok   {name}"); }
@@ -340,6 +341,44 @@ Eq(1, langChanged, "Loc.Changed only on a real change");
     var fromAg = ag.Clone();
     FilterProfiles.SetLists(fromAg, man, new[] { "vie-1.txt" }, on: false);
     Eq("custom:vie-1.txt", fromAg.FilterMode + ":" + Off(fromAg), "a switch in Aggressive selects Custom");
+}
+
+// ---- filtering log: letting a domain or a site through ----
+{
+    var al = new AppSettings();
+    Eq(false, AllowList.Allows(al, "ads.example.net", "news.test"), "allow: nothing is allowed at first");
+
+    AllowList.AllowHost(al, "Ads.Example.NET");
+    AllowList.AllowHost(al, "ads.example.net");
+    Eq("ads.example.net", string.Join(",", al.AllowedHosts), "allow domain: lower case, once");
+    Eq(true, AllowList.Allows(al, "ads.example.net", "news.test"), "allow domain: on any page");
+    Eq(true, AllowList.Allows(al, "img.ads.example.net", "other.test"), "allow domain: subdomains too");
+    Eq(false, AllowList.Allows(al, "example.net", "news.test"), "allow domain: not the parent domain");
+
+    AllowList.AllowSite(al, "www.news.test");
+    Eq("news.test", string.Join(",", al.AllowedSites), "allow site: www is the same site");
+    Eq(true, AllowList.Allows(al, "tracker.other", "news.test"), "allow site: requests from its pages pass");
+    Eq(true, AllowList.Allows(al, "tracker.other", "m.news.test"), "allow site: from its subdomains too");
+    Eq(false, AllowList.Allows(al, "tracker.other", "shop.test"), "allow site: other sites stay filtered");
+    Eq(false, AllowList.Allows(al, "tracker.other", ""), "allow site: unknown page");
+
+    AllowList.AllowHost(al, "com");
+    AllowList.AllowSite(al, "not a host");
+    Eq("1/1", al.AllowedHosts.Count + "/" + al.AllowedSites.Count, "allow: a bare ending or junk is not saved");
+
+    var saved = JsonSerializer.Deserialize<AppSettings>("{\"AllowedHosts\":[\" B.test \",\"a.test:443\",\"b.test\",null,\"x\"]}")!;
+    saved.Normalize();
+    Eq("a.test,b.test", string.Join(",", saved.AllowedHosts), "allow: saved values are cleaned");
+    Eq(0, saved.AllowedSites.Count, "allow: old settings have no sites");
+
+    var log = new StatsCollector(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".json"));
+    log.OnBlocked("ads.example.net", "script", "news.test");
+    log.OnBlocked("news.test", "document", "news.test");
+    log.OnBlocked("adult.test", "document", canAllow: false);
+    var lines = log.Snapshot().Recent;
+    Eq("|False", lines[0].Page + "|" + lines[0].CanAllow, "log: the adult filter cannot be lifted here");
+    Eq("", lines[1].Page, "log: a page that is itself blocked has no other page");
+    Eq("news.test|True", lines[2].Page + "|" + lines[2].CanAllow, "log: the page behind a request is kept");
 }
 
 // ---- installer: asking a running copy to close ----

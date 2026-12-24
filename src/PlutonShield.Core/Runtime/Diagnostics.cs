@@ -66,6 +66,7 @@ public static class Diagnostics
         Line("Auto update", s.AutoUpdate ? $"every {s.UpdateIntervalHours} h" : "off");
         Line("App updates", s.AutoAppUpdate ? "checked automatically" : "manual only");
         Line("Excluded sites", s.ExcludedHosts.Count.ToString());
+        Line("Allowed domains / sites", $"{s.AllowedHosts.Count} / {s.AllowedSites.Count}");
         Line("Programs left alone", s.SkippedApps.Count.ToString());
 
         var st = rt.Stats.Snapshot();

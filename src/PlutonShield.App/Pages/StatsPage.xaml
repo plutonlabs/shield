@@ -15,7 +15,16 @@
             <ListView x:Name="TopList" SelectionMode="None" MaxHeight="320" />
 
             <TextBlock loc:L.Key="stats.recent" Style="{StaticResource SubtitleTextBlockStyle}" />
-            <ListView x:Name="RecentList" SelectionMode="None" MaxHeight="360" />
+            <TextBlock loc:L.Key="stats.log.hint" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            <ToggleButton x:Name="PauseButton" loc:L.Key="stats.log.pause" />
+            <InfoBar x:Name="AllowedBar" IsOpen="False" IsClosable="True" Severity="Success" />
+            <Border x:Name="LogArea" Background="Transparent" PointerEntered="LogArea_PointerEntered" PointerExited="LogArea_PointerExited">
+                <ListView x:Name="RecentList" SelectionMode="None" MaxHeight="420" />
+            </Border>
+
+            <TextBlock loc:L.Key="stats.allowed" Style="{StaticResource SubtitleTextBlockStyle}" />
+            <TextBlock x:Name="NothingAllowedText" loc:L.Key="stats.allowed.none" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            <StackPanel x:Name="AllowedList" Spacing="4" />
         </StackPanel>
     </ScrollViewer>
 </Page>

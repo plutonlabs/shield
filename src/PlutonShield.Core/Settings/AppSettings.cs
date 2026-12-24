@@ -47,6 +47,12 @@ public sealed class AppSettings
     /// <summary>Hosts that are never decrypted or filtered. "example.com" also covers its subdomains; "*.example.com" is the same.</summary>
     public List<string> ExcludedHosts { get; set; } = new();
 
+    /// <summary>Domains let through from the filtering log (see <see cref="Proxy.AllowList"/>). Subdomains are included.</summary>
+    public List<string> AllowedHosts { get; set; } = new();
+
+    /// <summary>Sites on whose pages nothing is blocked, chosen in the filtering log.</summary>
+    public List<string> AllowedSites { get; set; } = new();
+
     /// <summary>
     /// Programs that are left alone: their connections pass through untouched (HTTPS is not opened, nothing is blocked,
     /// SafeSearch is not applied). Every other program is filtered as before.
@@ -134,6 +140,9 @@ public sealed class AppSettings
             .OrderBy(a => a.Exe, StringComparer.Ordinal)
             .Take(500)
             .ToList();
+
+        AllowedHosts = Proxy.AllowList.Clean(AllowedHosts);
+        AllowedSites = Proxy.AllowList.Clean(AllowedSites);
 
         ExcludedHosts = (ExcludedHosts ?? new List<string>())
             .Select(h => h.Trim().ToLowerInvariant())

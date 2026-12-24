@@ -184,7 +184,7 @@ public sealed class ProxyService : IDisposable
         if (!e.DecryptSsl && IsAdultBlocked(s, host))
         {
             e.DenyConnect = true;
-            _stats.OnBlocked(host, "document");
+            _stats.OnBlocked(host, "document", canAllow: false);
         }
 
         return Task.CompletedTask;
@@ -317,7 +317,7 @@ public sealed class ProxyService : IDisposable
         // Adult content comes first and does not depend on the filter engine.
         if (IsAdultBlocked(settings, host))
         {
-            _stats.OnBlocked(host, type);
+            _stats.OnBlocked(host, type, canAllow: false);
             RespondBlocked(e, type, url, settings.EffectiveLanguage, adult: true);
             return;
         }
@@ -330,20 +330,30 @@ public sealed class ProxyService : IDisposable
         }
 
         var source = RequestClassifier.SourceUrl(url, type, Header);
+        // The page behind the request. A page that is being opened counts as itself, not as the page its link was on.
+        var pageHost = type == "document" ? host : HostRules.HostOf(source);
         var isPage = type is "document" or "subdocument";
 
         if (type == "document" && settings.BlockPopups
             && PopupDetector.TryGetOpener(url, request.Method, Header, out var opener)
             && !HostRules.IsExcluded(host, settings.ExcludedHosts)
             && !HostRules.IsExcluded(HostRules.HostOf(opener), settings.ExcludedHosts)
+            && !AllowList.Allows(settings, host, HostRules.HostOf(opener))
             && engine.ShouldBlockPopup(url, opener))
         {
-            _stats.OnPopupBlocked(host);
+            _stats.OnPopupBlocked(host, HostRules.HostOf(opener));
             e.GenericResponse(Encoding.UTF8.GetBytes(PageText.PopupPage(url, settings.EffectiveLanguage)), HttpStatusCode.OK, new[]
             {
                 new HttpHeader("Content-Type", "text/html; charset=utf-8"),
                 new HttpHeader("Cache-Control", "no-store"),
             });
+            return;
+        }
+
+        // Let through from the filtering log: nothing is blocked, rewritten or (no UserData) added to the answer.
+        if (AllowList.Allows(settings, host, pageHost))
+        {
+            ApplySafeSearch(request, url, settings);
             return;
         }
 
@@ -356,12 +366,12 @@ public sealed class ProxyService : IDisposable
         switch (result.Action)
         {
             case AdblockAction.Block:
-                _stats.OnBlocked(host, type);
+                _stats.OnBlocked(host, type, pageHost);
                 RespondBlocked(e, type, url, settings.EffectiveLanguage);
                 return;
 
             case AdblockAction.Redirect when DataUrl.TryParse(result.Redirect, out var data):
-                _stats.OnRedirected(host, type);
+                _stats.OnRedirected(host, type, pageHost);
                 e.Ok(data.Body, new[]
                 {
                     new HttpHeader("Content-Type", data.ContentType),
@@ -371,7 +381,7 @@ public sealed class ProxyService : IDisposable
 
             case AdblockAction.Redirect:
                 // A redirect we cannot read: block it, which is what the rule's author wanted at the least.
-                _stats.OnBlocked(host, type);
+                _stats.OnBlocked(host, type, pageHost);
                 RespondBlocked(e, type, url, settings.EffectiveLanguage);
                 return;
         }

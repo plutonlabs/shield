@@ -4,7 +4,10 @@ using PlutonShield.Core.Logging;
 
 namespace PlutonShield.Core.Stats;
 
-public sealed record BlockedEntry(DateTime Time, string Host, string Type, string Action);
+/// <summary>One line of the filtering log. Kept in memory only.</summary>
+/// <param name="Page">The host of the page that made the request; empty when it is not known or is the request itself.</param>
+/// <param name="CanAllow">False for what the log cannot let through (the adult-content filter has its own switch).</param>
+public sealed record BlockedEntry(DateTime Time, string Host, string Type, string Action, string Page = "", bool CanAllow = true);
 
 public sealed record StatsSnapshot(
     long Requests,
@@ -59,40 +62,40 @@ public sealed class StatsCollector
 
     public void OnRequest() => Interlocked.Increment(ref _requests);
 
-    public void OnBlocked(string host, string type)
+    public void OnBlocked(string host, string type, string page = "", bool canAllow = true)
     {
         Interlocked.Increment(ref _blocked);
         Interlocked.Increment(ref _lifetimeBlocked);
-        Note(host, type, "block");
+        Note(host, type, "block", page, canAllow);
     }
 
-    public void OnRedirected(string host, string type)
+    public void OnRedirected(string host, string type, string page = "")
     {
         Interlocked.Increment(ref _redirected);
         Interlocked.Increment(ref _lifetimeBlocked);
-        Note(host, type, "redirect");
+        Note(host, type, "redirect", page);
     }
 
-    public void OnPopupBlocked(string host)
+    public void OnPopupBlocked(string host, string page = "")
     {
         Interlocked.Increment(ref _popups);
         Interlocked.Increment(ref _blocked);
         Interlocked.Increment(ref _lifetimeBlocked);
-        Note(host, "popup", "block");
+        Note(host, "popup", "block", page);
     }
 
     public void OnRewritten() => Interlocked.Increment(ref _rewritten);
 
     public void OnPageCleaned() => Interlocked.Increment(ref _pagesCleaned);
 
-    private void Note(string host, string type, string action)
+    private void Note(string host, string type, string action, string page = "", bool canAllow = true)
     {
         if (_hosts.Count < MaxHosts || _hosts.ContainsKey(host))
         {
             _hosts.AddOrUpdate(host, 1, (_, n) => n + 1);
         }
 
-        _recent.Enqueue(new BlockedEntry(DateTime.Now, host, type, action));
+        _recent.Enqueue(new BlockedEntry(DateTime.Now, host, type, action, page == host ? "" : page, canAllow));
         while (_recent.Count > MaxRecent && _recent.TryDequeue(out _))
         {
         }

@@ -43,7 +43,7 @@ Windows 10 (version 1809 or later) and Windows 11 are supported. You don't need 
 | **Filter lists** | Turn individual lists on or off (this selects **Custom** mode), search them, switch whole groups (ads, privacy, security, annoyances, countries), and turn on the adult-content filter. |
 | **Apps** | See the programs that connect through Pluton Shield and switch any of them off, so that Pluton Shield leaves that program completely alone. |
 | **My filters** | Write your own rules, and try an address to see whether it would be blocked. |
-| **Statistics** | See the most blocked sites and recent activity. |
+| **Statistics** | See the most blocked sites and the filtering log. If a page breaks, allow the blocked domain, or turn blocking off for that site, right from the log. |
 | **About us** | Who makes Pluton Shield (The Pluton Company), with links to the website, GitHub and the issues page. |
 | **Settings** | Language, start with Windows, pop-up blocking, sites that are never filtered, the certificate, updates, and troubleshooting tools. |
 
