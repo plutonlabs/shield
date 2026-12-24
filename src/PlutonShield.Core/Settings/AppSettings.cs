@@ -57,8 +57,18 @@ public sealed class AppSettings
     public string CustomFilters { get; set; } = "";
 
     /// <summary>
-    /// File names (for example "easylist.txt") of the filter lists the user turned off. Lists that are not named here are
-    /// on, so a list that a later release adds is on from the start.
+    /// "standard", "aggressive" or "custom" (see <see cref="FilterProfiles"/>). Empty only in settings from before there
+    /// were modes; <see cref="Normalize"/> fills it in.
+    /// </summary>
+    public string FilterMode { get; set; } = "";
+
+    /// <summary>The user has a Custom choice of lists saved, which may well be "nothing off".</summary>
+    public bool HasCustomLists { get; set; }
+
+    /// <summary>
+    /// The Custom choice: file names (for example "easylist.txt") of the filter lists the user turned off. Only used
+    /// while <see cref="FilterMode"/> is "custom", and kept while it is not. Lists that are not named here are on in that
+    /// mode, so a list that a later release adds is on from the start.
     /// </summary>
     public List<string> DisabledLists { get; set; } = new();
 
@@ -112,6 +122,8 @@ public sealed class AppSettings
             .Order(StringComparer.OrdinalIgnoreCase)
             .Take(1000)
             .ToList();
+        if (DisabledLists.Count > 0) HasCustomLists = true;
+        FilterMode = FilterProfiles.NameOf(FilterProfiles.ModeOf(this));
 
         SkippedApps = (SkippedApps ?? new List<SkippedApp>())
             .Where(a => a is not null)

@@ -36,7 +36,7 @@ public sealed class ShieldRuntime : IDisposable
         Log.Init(Paths.LogDir);
         Settings = new SettingsStore(Paths.SettingsFile);
         Filters = new FilterStore(Paths);
-        Engine = new EngineHost(Paths, Filters, () => Settings.Current.CustomFilters, () => Settings.Current.DisabledLists);
+        Engine = new EngineHost(Paths, Filters, () => Settings.Current.CustomFilters, manifest => FilterProfiles.DisabledFor(Settings.Current, manifest));
         Stats = new StatsCollector(Paths.StatsFile);
         SystemProxy = new SystemProxy(Paths.ProxyBackupFile)
         {
@@ -191,7 +191,7 @@ public sealed class ShieldRuntime : IDisposable
         // The user's own rules or the choice of lists changed: build the engine again (in the background; the old one
         // keeps working). A short wait first, so that several switches flipped in a row cost one load.
         var rulesChanged = !string.Equals(Engine.LoadedCustomRules, Settings.Current.CustomFilters, StringComparison.Ordinal);
-        var listsChanged = Engine.LoadedDisabledKey != ComposedRelease.DisabledKey(Settings.Current.DisabledLists);
+        var listsChanged = !Engine.ListsAreApplied;
         if ((rulesChanged || listsChanged) && Engine.LoadedDir is not null)
         {
             _ = Task.Run(async () =>

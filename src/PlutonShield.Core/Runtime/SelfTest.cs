@@ -2,6 +2,7 @@ using System.Net;
 using System.Security.Authentication;
 using System.Text.Json;
 using Neat.Adblock;
+using PlutonShield.Core.Filters;
 using PlutonShield.Core.Proxy;
 
 namespace PlutonShield.Core.Runtime;
@@ -47,7 +48,7 @@ public static class SelfTest
         {
             // "Redirect" counts too: the filters swap some ad scripts for a harmless stand-in instead of blocking them.
             var handled = KnownAds.Count(u => engine.Check(u, "https://example.org/", "script", "GET").Action != AdblockAction.Allow);
-            var off = runtime.Settings.Current.DisabledLists.Count;
+            var off = DisabledNow(runtime).Count;
             steps.Add(new SelfTestStep("rules", handled > 0,
                 $"{handled} of {KnownAds.Length} well-known ad addresses are blocked or replaced" + (off > 0 ? $" ({off} filter list(s) are turned off)" : "")));
         }
@@ -68,6 +69,13 @@ public static class SelfTest
         }
 
         return steps;
+    }
+
+    /// <summary>The lists left out of the release in use, by the mode in the settings.</summary>
+    internal static IReadOnlyCollection<string> DisabledNow(ShieldRuntime runtime)
+    {
+        var dir = runtime.Engine.LoadedDir ?? runtime.Filters.BestDir;
+        return FilterProfiles.DisabledFor(runtime.Settings.Current, dir is null ? null : runtime.Filters.ReadManifest(dir));
     }
 
     private static async Task<SelfTestStep> CheckHttpsAsync(int port, CancellationToken ct)

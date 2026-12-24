@@ -31,6 +31,9 @@ public sealed partial class FilterListsPage : Page
 
     private static ShieldRuntime Rt => App.Runtime;
 
+    /// <summary>The lists that are off now, by the mode in the settings.</summary>
+    private IReadOnlyCollection<string> Disabled => FilterProfiles.DisabledFor(Rt.Settings.Current, _manifest);
+
     private void Page_Loaded(object sender, RoutedEventArgs e)
     {
         Rt.Engine.EngineChanged += OnEngineChanged;
@@ -85,7 +88,8 @@ public sealed partial class FilterListsPage : Page
 
     private void ResetAll_Click(object sender, RoutedEventArgs e)
     {
-        Rt.Settings.Update(s => s.DisabledLists = new List<string>());
+        // Back to the default. The Custom choice stays saved.
+        Rt.Settings.Update(s => FilterProfiles.Select(s, FilterMode.Standard, _manifest));
         Build();
         UpdateSummary();
     }
@@ -190,15 +194,15 @@ public sealed partial class FilterListsPage : Page
             return;
         }
 
-        var disabled = Rt.Settings.Current.DisabledLists;
-        var c = FilterCatalog.Count(_manifest, disabled);
+        var c = FilterCatalog.Count(_manifest, Disabled);
+        ModeText.Text = Loc.T("lists.mode", Loc.T("mode." + FilterProfiles.NameOf(FilterProfiles.ModeOf(Rt.Settings.Current))));
         SummaryText.Text = Loc.T("lists.summary", c.ListsOn.ToString("N0", Loc.Culture), c.ListsTotal.ToString("N0", Loc.Culture));
         RulesText.Text = Loc.T("filters.rules", c.NetworkRules.ToString("N0", Loc.Culture), c.CosmeticRules.ToString("N0", Loc.Culture));
         WarnBar.Message = Loc.T("lists.warn.none");
         WarnBar.IsOpen = c.ListsOn == 0;
 
         // The engine is rebuilt a moment after a switch (in the background; the old one keeps working meanwhile).
-        var applied = Rt.Engine.LoadedDisabledKey == ComposedRelease.DisabledKey(disabled);
+        var applied = Rt.Engine.ListsAreApplied;
         Ring.IsActive = !applied;
         StatusText.Text = Loc.T(applied ? "lists.applied" : "lists.applying");
     }
@@ -235,7 +239,7 @@ public sealed partial class FilterListsPage : Page
         var title = new TextBlock { VerticalAlignment = VerticalAlignment.Center };
         void RefreshHeader()
         {
-            var off = FilterCatalog.DisabledSet(Rt.Settings.Current.DisabledLists);
+            var off = FilterCatalog.DisabledSet(Disabled);
             var on = files.Count(f => FilterCatalog.IsOn(f, off));
             title.Text = $"{Loc.T("cat." + category.ToString().ToLowerInvariant())}  ·  {on}/{files.Count}";
         }
@@ -253,7 +257,7 @@ public sealed partial class FilterListsPage : Page
         actions.Children.Add(allOff);
         content.Children.Add(actions);
 
-        var off0 = FilterCatalog.DisabledSet(Rt.Settings.Current.DisabledLists);
+        var off0 = FilterCatalog.DisabledSet(Disabled);
         foreach (var f in files) content.Children.Add(BuildRow(f, FilterCatalog.IsOn(f, off0)));
 
         var expander = new Expander
@@ -315,30 +319,16 @@ public sealed partial class FilterListsPage : Page
 
     private void SetOne(string fileName, bool on)
     {
-        Rt.Settings.Update(s =>
-        {
-            var set = new HashSet<string>(s.DisabledLists, StringComparer.OrdinalIgnoreCase);
-            if (on) set.Remove(fileName);
-            else set.Add(fileName);
-            s.DisabledLists = set.Order(StringComparer.OrdinalIgnoreCase).ToList();
-        });
+        if (_manifest is not { } manifest) return;
+        Rt.Settings.Update(s => FilterProfiles.SetLists(s, manifest, new[] { fileName }, on));
         AfterChange();
     }
 
     private void SetMany(IEnumerable<FilterFile> files, bool on)
     {
+        if (_manifest is not { } manifest) return;
         var names = files.Select(f => f.Name).ToList();
-        Rt.Settings.Update(s =>
-        {
-            var set = new HashSet<string>(s.DisabledLists, StringComparer.OrdinalIgnoreCase);
-            foreach (var n in names)
-            {
-                if (on) set.Remove(n);
-                else set.Add(n);
-            }
-
-            s.DisabledLists = set.Order(StringComparer.OrdinalIgnoreCase).ToList();
-        });
+        Rt.Settings.Update(s => FilterProfiles.SetLists(s, manifest, names, on));
 
         _suppress = true;
         try

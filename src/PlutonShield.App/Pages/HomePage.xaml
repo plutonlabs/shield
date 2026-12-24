@@ -33,6 +33,14 @@
                                   OffContent=""
                                   Toggled="Toggle_Toggled" />
                 </Viewbox>
+                <!-- Which filter lists are used. Custom is selected by itself when a list is switched by hand. -->
+                <SelectorBar x:Name="ModeBar" HorizontalAlignment="Center" SelectionChanged="ModeBar_SelectionChanged">
+                    <SelectorBarItem x:Name="ModeStandard" Tag="standard" />
+                    <SelectorBarItem x:Name="ModeAggressive" Tag="aggressive" />
+                    <SelectorBarItem x:Name="ModeCustom" Tag="custom" />
+                </SelectorBar>
+                <TextBlock x:Name="ModeHint" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
             </StackPanel>
 
             <Grid ColumnSpacing="12" RowSpacing="12">

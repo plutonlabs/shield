@@ -23,7 +23,9 @@ public static class Diagnostics
         Line("Language", rt.Settings.Current.EffectiveLanguage + (string.IsNullOrEmpty(rt.Settings.Current.Language) ? " (automatic)" : ""));
         Line("Data folder", rt.Paths.Root);
         Line("Started with", string.Join(' ', Environment.GetCommandLineArgs().Skip(1)).Trim() is { Length: > 0 } a ? a : "(no arguments)");
-        Line("Lists off", rt.Settings.Current.DisabledLists.Count == 0 ? "none" : string.Join(", ", rt.Settings.Current.DisabledLists));
+        Line("Filter mode", rt.Settings.Current.FilterMode);
+        var listsOff = SelfTest.DisabledNow(rt);
+        Line("Lists off", listsOff.Count == 0 ? "none" : string.Join(", ", listsOff));
         Line("Autostart", (rt.Settings.Current.StartWithWindows ? "on" : "off") + "; " + StartupRegistration.Describe());
 
         sb.AppendLine().AppendLine("Protection");

@@ -277,6 +277,71 @@ Eq(1, langChanged, "Loc.Changed only on a real change");
     Eq("https://example.org/f/", new AppSettings { FiltersBaseUrl = "https://example.org/f/" }.Also(x => x.Normalize()).FiltersBaseUrl, "settings: other addresses untouched");
 }
 
+// ---- filter modes: Standard, Aggressive, Custom ----
+{
+    FilterFile F(string name, string role = "network") => new() { Name = name, Kind = "list", Role = role };
+    var man = new FilterManifest
+    {
+        Files = new() { F("easylist.txt"), F("vie-1.txt"), F("hagezi-pro.txt"), F("fanboy-cookiemonster.txt"), F("popups.txt", "popup"), F("documents.txt", "document"), new() { Name = "resources.json", Kind = "resources" } },
+    };
+    string Off(AppSettings s, FilterManifest? m = null) => string.Join(",", FilterProfiles.DisabledFor(s, m ?? man).Order(StringComparer.Ordinal));
+    AppSettings Fresh() { var s = new AppSettings(); s.Normalize(); return s; }
+
+    var std = Fresh();
+    Eq("standard", std.FilterMode, "mode: a new install is Standard");
+    Eq("fanboy-cookiemonster.txt,hagezi-pro.txt", Off(std), "standard: only the named lists and the system lists are on");
+
+    var later = new FilterManifest { Files = man.Files.Append(F("brand-new.txt")).ToList() };
+    Eq(true, Off(std, later).Contains("brand-new.txt"), "standard: a list of a later release stays off");
+
+    var other = new FilterManifest { Files = new() { F("mine-1.txt"), F("mine-2.txt") } };
+    Eq("", Off(std, other), "standard: filters with other names altogether are all left on");
+
+    var oldOff = new AppSettings { DisabledLists = new() { "vie-1.txt" } };
+    oldOff.Normalize();
+    Eq("custom", oldOff.FilterMode, "mode: old settings with lists off become Custom");
+    Eq("vie-1.txt", Off(oldOff), "custom: the old choice is what is off");
+    Eq("standard", JsonSerializer.Deserialize<AppSettings>("{\"DisabledLists\":[]}")!.Also(x => x.Normalize()).FilterMode, "mode: old settings with nothing off become Standard");
+    Eq("standard", new AppSettings { FilterMode = "nonsense" }.Also(x => x.Normalize()).FilterMode, "mode: an unknown value falls back");
+
+    var ag = std.Clone();
+    FilterProfiles.Select(ag, FilterMode.Aggressive, man);
+    Eq("", Off(ag), "aggressive: nothing is off");
+    Eq("", Off(ag, later), "aggressive: a list of a later release is on");
+
+    var firstCustom = std.Clone();
+    FilterProfiles.Select(firstCustom, FilterMode.Custom, man);
+    Eq("custom", firstCustom.FilterMode, "first pick of Custom");
+    Eq(Off(std), Off(firstCustom), "first pick of Custom changes nothing that is on");
+    var noRelease = std.Clone();
+    FilterProfiles.Select(noRelease, FilterMode.Custom, null);
+    Eq("standard", noRelease.FilterMode, "Custom without a release and without a saved choice: unchanged");
+
+    var hand = std.Clone();
+    FilterProfiles.SetLists(hand, man, new[] { "easylist.txt" }, on: true);
+    Eq("standard", hand.FilterMode, "switching on what is already on keeps the mode");
+    FilterProfiles.SetLists(hand, man, new[] { "hagezi-pro.txt" }, on: true);
+    Eq("custom", hand.FilterMode, "a switch by hand selects Custom");
+    Eq("fanboy-cookiemonster.txt", Off(hand), "custom starts from what was on");
+
+    FilterProfiles.Select(hand, FilterMode.Standard, man);
+    Eq("fanboy-cookiemonster.txt,hagezi-pro.txt", Off(hand), "back to Standard");
+    FilterProfiles.Select(hand, FilterMode.Aggressive, man);
+    FilterProfiles.Select(hand, FilterMode.Custom, man);
+    Eq("fanboy-cookiemonster.txt", Off(hand.Clone().Also(x => x.Normalize())), "Custom comes back as it was left");
+
+    var allOn = hand.Clone();
+    FilterProfiles.SetLists(allOn, man, new[] { "fanboy-cookiemonster.txt" }, on: true);
+    FilterProfiles.Select(allOn, FilterMode.Standard, man);
+    allOn.Normalize();
+    FilterProfiles.Select(allOn, FilterMode.Custom, man);
+    Eq("", Off(allOn), "a Custom choice with everything on is kept too");
+
+    var fromAg = ag.Clone();
+    FilterProfiles.SetLists(fromAg, man, new[] { "vie-1.txt" }, on: false);
+    Eq("custom:vie-1.txt", fromAg.FilterMode + ":" + Off(fromAg), "a switch in Aggressive selects Custom");
+}
+
 // ---- installer: asking a running copy to close ----
 {
     var id = Guid.NewGuid().ToString("N");

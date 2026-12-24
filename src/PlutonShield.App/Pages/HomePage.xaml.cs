@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using PlutonShield.Core.Filters;
 using PlutonShield.Core.Runtime;
 using Windows.UI;
 
@@ -10,6 +11,7 @@ public sealed partial class HomePage : Page
 {
     private DispatcherTimer? _timer;
     private bool _updatingToggle;
+    private bool _updatingMode;
 
     public HomePage() => InitializeComponent();
 
@@ -18,6 +20,7 @@ public sealed partial class HomePage : Page
     private void Page_Loaded(object sender, RoutedEventArgs e)
     {
         Rt.Changed += OnChanged;
+        Rt.Settings.Changed += OnChanged;
         _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _timer.Tick += (_, _) => RefreshStats();
         _timer.Start();
@@ -27,6 +30,7 @@ public sealed partial class HomePage : Page
     private void Page_Unloaded(object sender, RoutedEventArgs e)
     {
         Rt.Changed -= OnChanged;
+        Rt.Settings.Changed -= OnChanged;
         _timer?.Stop();
     }
 
@@ -57,6 +61,8 @@ public sealed partial class HomePage : Page
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(Toggle, Loc.T("home.toggle"));
         _updatingToggle = false;
 
+        RefreshMode();
+
         // Messages that need an action from the user.
         var cert = state == ProtectionState.Error && (Rt.Error?.Contains("certificate", StringComparison.OrdinalIgnoreCase) ?? false);
         if (cert)
@@ -81,6 +87,35 @@ public sealed partial class HomePage : Page
         }
 
         RefreshStats();
+    }
+
+    private void RefreshMode()
+    {
+        var mode = FilterProfiles.ModeOf(Rt.Settings.Current);
+        var name = FilterProfiles.NameOf(mode);
+
+        _updatingMode = true;
+        ModeStandard.Text = Loc.T("mode.standard");
+        ModeAggressive.Text = Loc.T("mode.aggressive");
+        ModeCustom.Text = Loc.T("mode.custom");
+        ModeBar.SelectedItem = mode switch
+        {
+            FilterMode.Aggressive => ModeAggressive,
+            FilterMode.Custom => ModeCustom,
+            _ => ModeStandard,
+        };
+        ModeHint.Text = Loc.T("mode." + name + ".hint");
+        _updatingMode = false;
+    }
+
+    private void ModeBar_SelectionChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
+    {
+        if (_updatingMode || sender.SelectedItem?.Tag is not string tag) return;
+        if (!Enum.TryParse<FilterMode>(tag, ignoreCase: true, out var mode) || mode == FilterProfiles.ModeOf(Rt.Settings.Current)) return;
+
+        var dir = Rt.Engine.LoadedDir ?? Rt.Filters.BestDir;
+        var manifest = dir is null ? null : Rt.Filters.ReadManifest(dir);
+        Rt.Settings.Update(s => FilterProfiles.Select(s, mode, manifest));
     }
 
     private void RefreshStats()

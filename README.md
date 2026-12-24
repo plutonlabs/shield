@@ -17,7 +17,7 @@ Pluton Shield is a free ad blocker for Windows 10 and 11 in the spirit of AdGuar
 - **Stops advertising pop-up windows.**
 - **Removes tracking tags** from web addresses.
 - **Can block adult websites** (off by default) and keep SafeSearch on in Google, Bing, DuckDuckGo and YouTube.
-- **Lets you choose**: turn individual filter lists on or off, write your own rules, exclude sites you never want filtered, and leave individual programs alone.
+- **Lets you choose**: pick **Standard** (recommended), **Aggressive** (every list) or **Custom** on the Home page, turn individual filter lists on or off, write your own rules, exclude sites you never want filtered, and leave individual programs alone.
 - **Updates itself.** Filters refresh every few hours, and the app tells you when a new version of Pluton Shield is ready.
 - **Runs quietly** in the system tray and can start with Windows.
 - **Speaks English and Vietnamese** (it follows your Windows language, and you can change it in Settings).
@@ -40,7 +40,7 @@ Windows 10 (version 1809 or later) and Windows 11 are supported. You don't need 
 |---|---|
 | **Home** | Turn protection on or off, see how much has been blocked, and press **Test protection** to check that everything works. |
 | **Filters** | See the filter version and update the filters right now. |
-| **Filter lists** | Turn individual lists on or off, search them, switch whole groups (ads, privacy, security, annoyances, countries), and turn on the adult-content filter. |
+| **Filter lists** | Turn individual lists on or off (this selects **Custom** mode), search them, switch whole groups (ads, privacy, security, annoyances, countries), and turn on the adult-content filter. |
 | **Apps** | See the programs that connect through Pluton Shield and switch any of them off, so that Pluton Shield leaves that program completely alone. |
 | **My filters** | Write your own rules, and try an address to see whether it would be blocked. |
 | **Statistics** | See the most blocked sites and recent activity. |

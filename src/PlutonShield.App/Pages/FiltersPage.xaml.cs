@@ -39,8 +39,8 @@ public sealed partial class FiltersPage : Page
         }
         else
         {
-            // Only the lists that are on count (the "Filter lists" page switches them).
-            var c = FilterCatalog.Count(manifest, Rt.Settings.Current.DisabledLists);
+            // Only the lists that are on count (the mode, or the switches on the "Filter lists" page).
+            var c = FilterCatalog.Count(manifest, FilterProfiles.DisabledFor(Rt.Settings.Current, manifest));
             RulesText.Text = Loc.T("filters.rules", c.NetworkRules.ToString("N0", Loc.Culture), c.CosmeticRules.ToString("N0", Loc.Culture))
                              + (c.ListsOn == c.ListsTotal ? "" : "  ·  " + Loc.T("lists.summary", c.ListsOn.ToString("N0", Loc.Culture), c.ListsTotal.ToString("N0", Loc.Culture)));
         }

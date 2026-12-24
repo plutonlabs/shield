@@ -15,17 +15,17 @@ public sealed class EngineHost : IDisposable
     private readonly FilterStore _store;
     private readonly SemaphoreSlim _loadGate = new(1, 1);
     private readonly Func<string> _customRules;
-    private readonly Func<IReadOnlyCollection<string>> _disabledLists;
+    private readonly Func<FilterManifest?, IReadOnlyCollection<string>> _disabledLists;
     private AdblockEngine? _engine;
 
     /// <param name="customRules">Gives the user's own filter rules (may be empty). Read at every load.</param>
-    /// <param name="disabledLists">Gives the file names of the lists the user turned off (may be empty). Read at every load.</param>
-    public EngineHost(AppPaths paths, FilterStore store, Func<string>? customRules = null, Func<IReadOnlyCollection<string>>? disabledLists = null)
+    /// <param name="disabledLists">Gives the file names of the lists of a release to leave out (may be empty). Read at every load.</param>
+    public EngineHost(AppPaths paths, FilterStore store, Func<string>? customRules = null, Func<FilterManifest?, IReadOnlyCollection<string>>? disabledLists = null)
     {
         _paths = paths;
         _store = store;
         _customRules = customRules ?? (() => "");
-        _disabledLists = disabledLists ?? (() => Array.Empty<string>());
+        _disabledLists = disabledLists ?? (_ => Array.Empty<string>());
     }
 
     /// <summary>Engine in use, or null before the first load.</summary>
@@ -41,6 +41,12 @@ public sealed class EngineHost : IDisposable
 
     /// <summary>The lists that were left out of the last load, as <see cref="ComposedRelease.DisabledKey"/> writes them.</summary>
     public string LoadedDisabledKey { get; private set; } = "";
+
+    /// <summary>The key (see <see cref="ComposedRelease.DisabledKey"/>) of the lists the settings leave out of a release now.</summary>
+    private string WantedDisabledKey(string releaseDir) => ComposedRelease.DisabledKey(_disabledLists(_store.ReadManifest(releaseDir)));
+
+    /// <summary>The engine in use was built with the choice of lists that is in the settings now.</summary>
+    public bool ListsAreApplied => LoadedDir is not { } dir || LoadedDisabledKey == WantedDisabledKey(dir);
 
     public bool LoadedFromCache { get; private set; }
 
@@ -61,15 +67,14 @@ public sealed class EngineHost : IDisposable
         try
         {
             var custom = _customRules() ?? "";
-            var disabled = _disabledLists() ?? Array.Empty<string>();
+            // A newer release may have been loaded while this call waited: that is the one to reload.
+            if (onlyIfChanged && LoadedDir is { } current) releaseDir = current;
+
+            // Which lists are left out depends on the lists the release has.
+            var disabled = _disabledLists(_store.ReadManifest(releaseDir)) ?? Array.Empty<string>();
             var disabledKey = ComposedRelease.DisabledKey(disabled);
 
-            if (onlyIfChanged)
-            {
-                // A newer release may have been loaded while this call waited: that is the one to reload.
-                if (LoadedDir is { } current) releaseDir = current;
-                if (_engine is not null && LoadedDir == releaseDir && LoadedCustomRules == custom && LoadedDisabledKey == disabledKey) return;
-            }
+            if (onlyIfChanged && _engine is not null && LoadedDir == releaseDir && LoadedCustomRules == custom && LoadedDisabledKey == disabledKey) return;
 
             var loadDir = releaseDir;
             if (!string.IsNullOrWhiteSpace(custom) || disabledKey.Length > 0)
