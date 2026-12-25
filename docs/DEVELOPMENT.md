@@ -109,6 +109,24 @@ Chạy `dist\x64\PlutonShield.exe`. Lần đầu bật bảo vệ, Windows sẽ 
 .\tools\make-installer.ps1 -Arch x64 -Version 0.4.0   # cần Inno Setup 6 (tự cài bằng Chocolatey nếu thiếu); ra release\PlutonShield-v0.4.0-win-x64-Setup.exe
 ```
 
+## Ký số (tùy chọn)
+
+Không có chứng chỉ thì không có gì thay đổi: workflow phát hành vẫn tạo tệp chưa ký. Khi đã có chứng chỉ ký mã (ví dụ Certum “Open Source Code Signing in the Cloud”, cấp cho cá nhân, tên nhà phát hành là “Open Source Developer, <họ tên>”; hoặc chứng chỉ OV trên USB token), ký trên máy Windows của bạn sau khi workflow `release` chạy xong:
+
+```powershell
+# Certum SimplySign: mở SimplySign Desktop và đăng nhập trước. Lấy thumbprint của chứng chỉ:
+Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert
+
+gh auth login                      # một lần (cần GitHub CLI)
+git fetch --tags; git checkout v0.8.4
+./tools/sign-release.ps1 -Tag v0.8.4 -Thumbprint <thumbprint>
+git checkout main
+```
+
+`sign-release.ps1` tải bản `.zip` mà CI đã build, ký các tệp do dự án tạo ra (app, CLI, `neat_adblock.dll`), tạo lại zip và bộ cài (ký cả bộ cài và trình gỡ), tính lại `.sha256` rồi tải đè lên Release. `-NoUpload` chỉ tạo tệp trong `release\signed` để xem trước. Địa chỉ đóng dấu thời gian mặc định là của Certum; chứng chỉ của hãng khác thì truyền `-TimestampUrl`.
+
+Ký số không làm SmartScreen im ngay: chứng chỉ mới vẫn có thể bị cảnh báo cho tới khi đủ uy tín (nhiều người tải, ký đều bằng cùng một chứng chỉ). Sau khi phát hành bản đã ký, sửa đoạn nói “chưa ký số” trong README.
+
 ## Cài đặt (người dùng)
 
 Tải `PlutonShield-v<số>-win-x64-Setup.exe` ở trang Releases (máy Intel/AMD; `arm64` chỉ cho Windows chạy chip ARM) và chạy. Cài cho **riêng người dùng hiện tại**, không cần quyền quản trị, vào `%LOCALAPPDATA%\Programs\PlutonShield`.

@@ -2,6 +2,7 @@
 ;   /DAppVersion=0.4.0 (or 0.4.0-rc.1)  /DNumericVersion=0.4.0.0  /DArch=x64|arm64
 ;   /DSourceDir=<dist\x64>              /DOutputDir=<release>
 ; Optional: /DFast=1 compresses quickly (CI test builds).
+;           /DSign=1 with /Splutonsign=<command> signs Setup.exe and the uninstaller.
 ; Installs for the current Windows user only (no administrator rights): the app changes this user's proxy setting
 ; and trusted certificates, and keeps its data in %LOCALAPPDATA%\PlutonShield.
 
@@ -57,6 +58,10 @@ Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
 SetupLogging=yes
+#ifdef Sign
+SignTool=plutonsign
+SignedUninstaller=yes
+#endif
 ; The app is closed by "PlutonShield.exe --quit" (see PrepareToInstall), which also gives the proxy setting back.
 CloseApplications=no
 RestartIfNeededByRun=no

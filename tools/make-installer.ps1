@@ -8,6 +8,11 @@ param(
     # e.g. 0.4.0 or 0.4.0-rc.1 (the number after the dash is not part of the Windows file version)
     [Parameter(Mandatory)] [ValidatePattern('^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$')] [string] $Version,
     [string] $OutDir = 'release',
+    # The program files to pack; dist\<arch> when empty.
+    [string] $SourceDir = '',
+    # Thumbprint of a code signing certificate: signs Setup.exe and the uninstaller. Empty = not signed.
+    [string] $SignThumbprint = '',
+    [string] $TimestampUrl = 'http://time.certum.pl',
     # Quicker, larger installer: for test builds that nobody downloads as a release.
     [switch] $Fast
 )
@@ -16,9 +21,9 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 
-$source = Join-Path $root "dist/$Arch"
+$source = if ($SourceDir) { (Resolve-Path $SourceDir).Path } else { Join-Path $root "dist/$Arch" }
 if (-not (Test-Path (Join-Path $source 'PlutonShield.exe'))) {
-    throw "dist/$Arch/PlutonShield.exe was not found. Run tools/build.ps1 -Arch $Arch first."
+    throw "$source/PlutonShield.exe was not found. Run tools/build.ps1 -Arch $Arch first."
 }
 
 function Find-Iscc {
@@ -55,12 +60,24 @@ $numeric = ($Version -replace '-.*$', '') + '.0'
 # Typed array, then splatted: each element stays one argument.
 [string[]] $isccArgs = @("/DAppVersion=$Version", "/DNumericVersion=$numeric", "/DArch=$Arch", "/DSourceDir=$source", "/DOutputDir=$out")
 if ($Fast) { $isccArgs += '/DFast=1' }
+if ($SignThumbprint) {
+    . (Join-Path $PSScriptRoot 'signing.ps1')
+    $SignThumbprint = Format-Thumbprint $SignThumbprint
+    # Inno Setup runs this for each file it signs: it puts the file at $f and a quote mark at $q.
+    $command = '$q{0}$q sign /sha1 {1} /fd sha256 /tr {2} /td sha256 /d $qPluton Shield$q $f' -f (Find-SignTool), $SignThumbprint, $TimestampUrl
+    $isccArgs += "/Splutonsign=$command"
+    $isccArgs += '/DSign=1'
+}
 $isccArgs += (Join-Path $root 'installer/PlutonShield.iss')
 & $iscc @isccArgs
 if ($LASTEXITCODE -ne 0) { throw 'Building the installer failed.' }
 
 $setup = Join-Path $out "PlutonShield-v$Version-win-$Arch-Setup.exe"
 if (-not (Test-Path $setup)) { throw "The installer was not created: $setup" }
+if ($SignThumbprint) {
+    & (Find-SignTool) verify /pa /q $setup
+    if ($LASTEXITCODE -ne 0) { throw "The signature of $setup does not check out." }
+}
 $hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLower()
 "$hash  $(Split-Path -Leaf $setup)" | Set-Content "$setup.sha256" -Encoding ascii
 Write-Host "Built: $setup"
