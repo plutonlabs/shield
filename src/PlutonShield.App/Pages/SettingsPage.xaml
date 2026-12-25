@@ -50,6 +50,15 @@
             <ToggleSwitch x:Name="BlockCookies" loc:L.Header="settings.cookies" Toggled="Toggle_Toggled" />
             <TextBlock loc:L.Key="settings.cookies.hint" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
 
+            <TextBlock loc:L.Key="settings.dns" Style="{StaticResource SubtitleTextBlockStyle}" Margin="0,12,0,0" />
+            <ComboBox x:Name="DnsBox" loc:L.Header="settings.dns.server" Width="420" SelectionChanged="DnsBox_SelectionChanged">
+                <ComboBoxItem loc:L.Key="settings.dns.off" Tag="" />
+                <ComboBoxItem loc:L.Key="settings.dns.quad9" Tag="quad9" />
+                <ComboBoxItem loc:L.Key="settings.dns.adguard" Tag="adguard" />
+            </ComboBox>
+            <TextBlock x:Name="DnsText" TextWrapping="Wrap" />
+            <TextBlock loc:L.Key="settings.dns.hint" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+
             <TextBlock loc:L.Key="settings.https" Style="{StaticResource SubtitleTextBlockStyle}" Margin="0,12,0,0" />
             <ToggleSwitch x:Name="FilterHttps" loc:L.Header="settings.filterhttps" Toggled="Toggle_Toggled" />
             <TextBox x:Name="Excluded" loc:L.Header="settings.excluded"

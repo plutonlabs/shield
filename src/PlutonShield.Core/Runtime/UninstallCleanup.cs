@@ -1,4 +1,5 @@
 using PlutonShield.Core.Logging;
+using PlutonShield.Core.Network;
 using PlutonShield.Core.Security;
 
 namespace PlutonShield.Core.Runtime;
@@ -29,6 +30,12 @@ public static class UninstallCleanup
 
             var firefox = FirefoxTrust.Undo(FirefoxTrust.Profiles());
             if (firefox > 0) done.Add($"setting removed from {firefox} Firefox profile(s)");
+
+            // Windows asks for administrator rights. If that is refused, the DNS servers stay as they are and keep working.
+            if (SystemDns.HasSavedSettings())
+            {
+                done.Add("DNS setting: " + SystemDns.Change(null, "--dns off"));
+            }
         }
         catch (Exception ex)
         {

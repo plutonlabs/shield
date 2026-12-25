@@ -1,4 +1,5 @@
 // Plain console test runner (no test framework needed): dotnet run --project tests/PlutonShield.Core.Tests
+using PlutonShield.Core.Network;
 using System.Text;
 using System.Text.Json;
 using PlutonShield.Core.Filters;
@@ -528,6 +529,34 @@ Eq(1, langChanged, "Loc.Changed only on a real change");
     Eq(on, File.ReadAllText(Path.Combine(overridden, "user.js")), "Firefox: a line we did not add stays");
     Eq(false, File.Exists(Path.Combine(store, "user.js")), "Firefox: the Store profile too");
     Directory.Delete(home, true);
+}
+
+// ---- DNS for the whole computer ----
+{
+    Eq("quad9", DnsProviders.Find("QUAD9")?.Id, "dns: found by id, any case");
+    Eq((DnsProvider?)null, DnsProviders.Find("off"), "dns: off is no provider");
+    Eq(true, DnsProviders.All.All(p => p.Addresses.All(a => System.Net.IPAddress.TryParse(a, out _)) && p.DohTemplate.StartsWith("https://")), "dns: addresses and templates are well formed");
+
+    static IReadOnlyList<System.Net.IPAddress> Servers(params string[] a) => a.Select(System.Net.IPAddress.Parse).ToList();
+    var q = DnsProviders.Quad9;
+    Eq(true, SystemDns.InEffect(q, [Servers("9.9.9.9", "149.112.112.112", "2620:fe::fe")]), "dns: in effect");
+    Eq(true, SystemDns.InEffect(q, [Servers("9.9.9.9", "fec0:0:0:ffff::1")]), "dns: Windows' IPv6 placeholders do not count against it");
+    Eq(false, SystemDns.InEffect(q, [Servers("9.9.9.9"), Servers("10.8.0.1")]), "dns: a VPN adapter with its own server");
+    Eq(false, SystemDns.InEffect(q, [Servers("9.9.9.9", "192.168.1.1")]), "dns: another server beside ours");
+    Eq(false, SystemDns.InEffect(q, []), "dns: no network");
+
+    foreach (var provider in DnsProviders.All.Append(null))
+    {
+        var script = DnsScripts.For(provider);
+        var name = provider?.Id ?? "off";
+        Eq(false, script.Contains('"'), $"dns {name}: no double quotes in the script");
+        Eq(false, script.Contains("__"), $"dns {name}: every placeholder filled");
+        Eq(true, script.Contains("Restore-Dns"), $"dns {name}: starts from the user's own settings");
+    }
+
+    Eq(true, DnsScripts.For(q).Contains("$servers = @('9.9.9.9', '149.112.112.112', '2620:fe::fe', '2620:fe::9')"), "dns: Quad9 servers in its script");
+    Eq(false, DnsScripts.For(null).Contains("$servers"), "dns: off sets no server");
+    Eq(false, SystemDns.Read().Provider is not null && !OperatingSystem.IsWindows(), "dns: nothing to read outside Windows");
 }
 
 fail += await UpdateTests.RunAsync();

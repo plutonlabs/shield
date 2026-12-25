@@ -1,5 +1,6 @@
 using PlutonShield.Core;
 using PlutonShield.Core.Filters;
+using PlutonShield.Core.Network;
 using PlutonShield.Core.Proxy;
 using PlutonShield.Core.Runtime;
 
@@ -14,6 +15,7 @@ using PlutonShield.Core.Runtime;
 //   trust-ca       install the root certificate for this user
 //   untrust-ca     remove it
 //   reset-proxy    put the Windows proxy setting back (use this if the internet stops working after a crash)
+//   dns <quad9|adguard|off|status>   filtering DNS for the whole computer (asks for administrator rights)
 
 var command = args.Length > 0 ? args[0].ToLowerInvariant() : "help";
 var data = Environment.GetEnvironmentVariable("PLUTONSHIELD_DATA");
@@ -37,9 +39,26 @@ if (command == "reset-proxy")
     return 0;
 }
 
+if (command == "dns")
+{
+    var choice = args.Length > 1 ? args[1].ToLowerInvariant() : "status";
+    if (choice == "status")
+    {
+        var status = SystemDns.Read();
+        Console.WriteLine(status.Provider is null ? "DNS: not changed by Pluton Shield" : $"DNS: {status.Provider.Name}{(status.InEffect ? "" : " (set, but another DNS server is in use)")}");
+        return 0;
+    }
+
+    var provider = DnsProviders.Find(choice);
+    if (provider is null && choice != "off") { Console.Error.WriteLine("usage: plutonshield dns <quad9|adguard|off|status>"); return 2; }
+    var result = SystemDns.Change(provider, "dns " + choice);
+    Console.WriteLine("DNS: " + result);
+    return result == DnsResult.Done ? 0 : 1;
+}
+
 if (command is "help" or "-h" or "--help")
 {
-    Console.WriteLine("plutonshield run [--no-system-proxy] | status | update | check <url> [type] [source] | selftest | diag | trust-ca | untrust-ca | reset-proxy");
+    Console.WriteLine("plutonshield run [--no-system-proxy] | status | update | check <url> [type] [source] | selftest | diag | trust-ca | untrust-ca | reset-proxy | dns <quad9|adguard|off|status>");
     return 0;
 }
 

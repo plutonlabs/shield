@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using PlutonShield.Core.Network;
 using PlutonShield.Core.Runtime;
 using PlutonShield.Core.Security;
 using PlutonShield.Core.Update;
@@ -36,6 +37,7 @@ public sealed partial class SettingsPage : Page
             Excluded.Text = string.Join(Environment.NewLine, s.ExcludedHosts);
             Port.Value = s.Port;
             RefreshCert();
+            ShowDns(null);
             VersionText.Text = Loc.T("settings.version", Rt.AppUpdates.Current.ToString());
         }
         finally
@@ -152,6 +154,41 @@ public sealed partial class SettingsPage : Page
     }
 
     private void Restart_Click(object sender, RoutedEventArgs e) => ((App)Application.Current).RestartApp();
+
+    /// <summary>Shows what is really set; <paramref name="problem"/> is why the last change did not happen.</summary>
+    private void ShowDns(string? problem)
+    {
+        var status = SystemDns.Read();
+        var wasLoading = _loading;
+        _loading = true; // selecting the item here is not a choice of the user
+        DnsBox.SelectedIndex = status.Provider?.Id switch { "quad9" => 1, "adguard" => 2, _ => 0 };
+        _loading = wasLoading;
+
+        DnsText.Text = problem
+            ?? (status.Provider is null ? ""
+                : Loc.T(status.InEffect ? "settings.dns.on" : "settings.dns.overridden", status.Provider.Name));
+        DnsText.Visibility = DnsText.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private async void DnsBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading) return;
+        var provider = DnsProviders.Find((DnsBox.SelectedItem as ComboBoxItem)?.Tag as string);
+
+        DnsBox.IsEnabled = false;
+        DnsText.Text = Loc.T("settings.dns.working");
+        DnsText.Visibility = Visibility.Visible;
+        var result = await Task.Run(() => SystemDns.Change(provider, "--dns " + (provider?.Id ?? "off")));
+        DnsBox.IsEnabled = true;
+
+        ShowDns(result switch
+        {
+            DnsResult.Done => null,
+            DnsResult.Declined => Loc.T("settings.dns.declined"),
+            DnsResult.NoAdapter => Loc.T("settings.dns.noadapter"),
+            _ => Loc.T("settings.dns.failed"),
+        });
+    }
 
     private void RefreshCert()
     {

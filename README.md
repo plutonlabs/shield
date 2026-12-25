@@ -17,6 +17,7 @@ Pluton Shield is a free ad blocker for Windows 10 and 11 in the spirit of AdGuar
 - **Stops advertising pop-up windows.**
 - **Removes tracking tags** from web addresses.
 - **Can limit tracking across sites** (both off by default, in *Settings*): trim the referrer sent to other sites, and block third-party cookies.
+- **Can filter DNS for the whole computer** (off by default, in *Settings*): Quad9 blocks malware and phishing sites; AdGuard DNS also blocks ads and trackers. This covers programs that don't go through Pluton Shield.
 - **Can block adult websites** (off by default) and keep SafeSearch on in Google, Bing, DuckDuckGo and YouTube.
 - **Lets you choose**: pick **Standard** (recommended), **Aggressive** (every list) or **Custom** on the Home page, turn individual filter lists on or off, write your own rules, exclude sites you never want filtered, and leave individual programs alone.
 - **Updates itself.** Filters refresh every few hours, and the app tells you when a new version of Pluton Shield is ready.
@@ -102,10 +103,15 @@ Pluton Shield has no accounts, no ads and no tracking of its own. It does not se
 
 The only connections the app makes itself are to GitHub: to download filter lists (and the adult-content list, only if you turn that on), and to check for a new version of Pluton Shield.
 
+**DNS for the whole computer** (off by default) is the exception to "stays on your computer": when you choose Quad9 or AdGuard DNS, Windows sends the names of the sites and servers your computer looks up to that provider, under its own privacy policy.
+
 ## Troubleshooting
 
 **The internet stopped working after Pluton Shield closed unexpectedly.**
 Pluton Shield works by setting a local proxy in Windows, and it gives your original setting back when it closes. After a crash or a power cut that can be missed. Just open Pluton Shield again, which restores it, or go to *Settings → Troubleshooting → Restore the Windows proxy setting*.
+
+**Nothing loads after choosing a DNS server.**
+Some networks (hotel or café Wi-Fi with a sign-in page, company networks) don't allow other DNS servers. Set *Settings → DNS for the whole computer* to **Off**.
 
 **A website looks broken or won't load.**
 Turn protection off from the tray icon to see if Pluton Shield is the cause. If it is, add the site to *Sites that are never filtered* in *Settings*, or look in *Filter lists* for a list that is too aggressive (the ones marked "Strong" block the most).
@@ -126,7 +132,7 @@ Open *Settings* and make sure *Start with Windows* is on. Also check that Pluton
 
 ## Uninstall
 
-Go to *Windows Settings → Apps → Installed apps*, find **Pluton Shield** and uninstall it. The uninstaller closes the app, restores your Windows proxy setting, removes the Pluton Shield certificate (Windows asks you to confirm) and asks whether to delete your settings too.
+Go to *Windows Settings → Apps → Installed apps*, find **Pluton Shield** and uninstall it. The uninstaller closes the app, restores your Windows proxy setting (and your DNS servers, if you had changed them here; Windows asks for administrator rights), removes the Pluton Shield certificate (Windows asks you to confirm) and asks whether to delete your settings too.
 
 ## Good to know
 

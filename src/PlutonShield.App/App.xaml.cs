@@ -1,7 +1,9 @@
 using System.Diagnostics;
 using Microsoft.UI.Xaml;
+using PlutonShield.Core;
 using PlutonShield.Core.Install;
 using PlutonShield.Core.Logging;
+using PlutonShield.Core.Network;
 using PlutonShield.Core.Runtime;
 
 namespace PlutonShield.App;
@@ -40,6 +42,15 @@ public partial class App : Application
         {
             // Close the running copy (which gives the Windows proxy setting back) and wait until it is gone.
             Environment.Exit(InstanceControl.RequestQuit(TimeSpan.FromSeconds(20)) ? 0 : 1);
+            return;
+        }
+
+        // The elevated copy that changes the DNS servers (see SystemDns.Change).
+        var dns = Array.FindIndex(commandLine, a => a.Equals("--dns", StringComparison.OrdinalIgnoreCase));
+        if (dns >= 0)
+        {
+            Log.Init(new AppPaths().LogDir);
+            Environment.Exit(SystemDns.RunElevated(commandLine.ElementAtOrDefault(dns + 1)));
             return;
         }
 

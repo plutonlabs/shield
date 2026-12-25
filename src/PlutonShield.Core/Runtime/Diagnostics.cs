@@ -1,7 +1,8 @@
-using PlutonShield.Core.Security;
 using System.Runtime.InteropServices;
 using System.Text;
 using PlutonShield.Core.Logging;
+using PlutonShield.Core.Network;
+using PlutonShield.Core.Security;
 
 namespace PlutonShield.Core.Runtime;
 
@@ -62,6 +63,8 @@ public static class Diagnostics
         var s = rt.Settings.Current;
         sb.AppendLine().AppendLine("Settings");
         Line("Port", s.Port.ToString());
+        var dns = SystemDns.Read();
+        Line("DNS for the computer", dns.Provider is null ? "not changed" : dns.Provider.Name + (dns.InEffect ? "" : " (set, but another DNS server is in use)"));
         Line("HTTPS", s.FilterHttps ? "filtered" : "not filtered");
         Line("Element hiding", s.CosmeticFiltering ? "on" : "off");
         Line("Pop-ups", s.BlockPopups ? "blocked" : "allowed");
