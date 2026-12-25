@@ -16,8 +16,9 @@ public sealed class TrayController : IDisposable
     private MenuFlyoutItem _updateItem = null!;
     private MenuFlyoutItem _openItem = null!;
     private MenuFlyoutItem _quitItem = null!;
-    private System.Drawing.Icon? _on;
-    private System.Drawing.Icon? _off;
+    private readonly string _onIcon;
+    private readonly string _offIcon;
+    private bool? _shownOn; // which of the two icons is in the tray now
 
     public TrayController(MainWindow window, ShieldRuntime runtime, Action exit)
     {
@@ -25,8 +26,8 @@ public sealed class TrayController : IDisposable
         _runtime = runtime;
 
         var assets = Path.Combine(AppContext.BaseDirectory, "Assets");
-        _on = LoadIcon(Path.Combine(assets, "plutonshield.ico"));
-        _off = LoadIcon(Path.Combine(assets, "plutonshield-off.ico"));
+        _onIcon = Path.Combine(assets, "plutonshield.ico");
+        _offIcon = Path.Combine(assets, "plutonshield-off.ico");
 
         var open = new MenuFlyoutItem { Text = Loc.T("tray.open") };
         open.Click += (_, _) => _window.ShowAndFocus();
@@ -68,7 +69,7 @@ public sealed class TrayController : IDisposable
             LeftClickCommand = show,
             NoLeftClickDelay = true,
         };
-        if (_off is not null) _icon.Icon = _off;
+        ShowIcon(on: false);
         _icon.ForceCreate();
 
         _runtime.Changed += (_, _) => _window.DispatcherQueue.TryEnqueue(Refresh);
@@ -84,8 +85,18 @@ public sealed class TrayController : IDisposable
         _openItem.Text = Loc.T("tray.open");
         _updateItem.Text = Loc.T("tray.update");
         _quitItem.Text = Loc.T("tray.quit");
-        var icon = on ? _on : _off;
-        if (icon is not null) _icon.Icon = icon;
+        ShowIcon(on);
+    }
+
+    /// <summary>
+    /// TaskbarIcon disposes the icon it had when it gets another one, so an Icon object must never be given to it a
+    /// second time (that ended the app when protection was switched off): every change loads a new one from the file.
+    /// </summary>
+    private void ShowIcon(bool on)
+    {
+        if (_shownOn == on || LoadIcon(on ? _onIcon : _offIcon) is not { } icon) return;
+        _icon.Icon = icon;
+        _shownOn = on;
     }
 
     private static System.Drawing.Icon? LoadIcon(string path)
